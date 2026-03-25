@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard — Admin · Encontro com Deus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/app.css" />
+  </head>
+  <body>
+    <div class="admin-body">
+      <aside class="admin-sidebar">
+        <div class="admin-brand">Encontro com Deus</div>
+        <nav class="admin-nav">
+          <a href="index.html" class="is-active">Dashboard</a>
+          <a href="inscricoes.html">Inscrições</a>
+          <a href="visoes.html">Visões operacionais</a>
+          <a href="../index.html" style="margin-top: 1rem; opacity: 0.7">← Site público</a>
+        </nav>
+      </aside>
+      <main class="admin-main">
+        <div class="admin-header">
+          <div>
+            <h1>Dashboard</h1>
+            <p class="muted small mb-0">Visão geral para organização de grupos e quartos (protótipo).</p>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="stats-root"></div>
+
+        <div style="display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr))">
+          <div class="chart-block">
+            <h3>Inscritos por transporte</h3>
+            <div class="bar-chart" id="chart-transp"></div>
+          </div>
+          <div class="chart-block">
+            <h3>Distribuição por faixa etária</h3>
+            <div class="bar-chart" id="chart-idade"></div>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <h3>Resumo rápido</h3>
+          <p class="small muted mb-0">
+            Dados de <strong>sexo</strong>, <strong>transporte</strong> e <strong>idade</strong> concentram o que a operação mais usa para montar
+            alocações. Use os filtros na lista de inscrições para combinações específicas.
+          </p>
+        </div>
+      </main>
+    </div>
+    <script src="../js/admin-mock.js"></script>
+    <script>
+      (function () {
+        ECD_ADMIN.seedIfNeeded();
+        var list = ECD_ADMIN.getRegistrations();
+        var agg = ECD_ADMIN.aggregate(list);
+        var maxT = 0;
+        Object.keys(agg.transporte).forEach(function (k) {
+          maxT = Math.max(maxT, agg.transporte[k]);
+        });
+        var sr = document.getElementById("stats-root");
+        var cards = [
+          { label: "Total de inscritos", value: agg.total },
+          { label: "Pagamentos confirmados", value: agg.pagos },
+          { label: "Pagamentos pendentes", value: agg.pendentesPag },
+          { label: "Masculino", value: agg.masculino },
+          { label: "Feminino", value: agg.feminino },
+        ];
+        Object.keys(agg.transporte).forEach(function (k) {
+          cards.push({ label: "Transporte: " + k, value: agg.transporte[k] });
+        });
+        cards.forEach(function (c) {
+          var el = document.createElement("div");
+          el.className = "stat-card";
+          el.innerHTML =
+            '<div class="stat-card__label">' +
+            c.label +
+            '</div><div class="stat-card__value">' +
+            c.value +
+            "</div>";
+          sr.appendChild(el);
+        });
+
+        var ct = document.getElementById("chart-transp");
+        Object.keys(agg.transporte).forEach(function (k) {
+          var n = agg.transporte[k];
+          var pct = maxT ? Math.round((n / maxT) * 100) : 0;
+          var row = document.createElement("div");
+          row.className = "bar-row";
+          row.innerHTML =
+            "<span>" +
+            k +
+            '</span><div class="bar-track"><div class="bar-fill" style="width:' +
+            pct +
+            '%"></div></div><span>' +
+            n +
+            "</span>";
+          ct.appendChild(row);
+        });
+
+        var ci = document.getElementById("chart-idade");
+        var faixas = agg.faixas;
+        var maxF = Math.max(faixas["13-17"], faixas["18-29"], faixas["30-44"], faixas["45+"], 1);
+        [
+          ["13–17", faixas["13-17"]],
+          ["18–29", faixas["18-29"]],
+          ["30–44", faixas["30-44"]],
+          ["45+", faixas["45+"]],
+        ].forEach(function (pair) {
+          var pct = Math.round((pair[1] / maxF) * 100);
+          var row = document.createElement("div");
+          row.className = "bar-row";
+          row.innerHTML =
+            "<span>" +
+            pair[0] +
+            '</span><div class="bar-track"><div class="bar-fill" style="width:' +
+            pct +
+            '%"></div></div><span>' +
+            pair[1] +
+            "</span>";
+          ci.appendChild(row);
+        });
+      })();
+    </script>
+  </body>
+</html>

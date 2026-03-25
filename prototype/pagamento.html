@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pagamento — Encontro com Deus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body class="flow-shell">
+    <header class="flow-header">
+      <div class="flow-header__inner">
+        <a class="link-back" href="resumo.html">← Voltar ao resumo</a>
+        <span class="small">Pagamento</span>
+      </div>
+    </header>
+
+    <main class="flow-main">
+      <div class="container container--narrow">
+        <div class="progress-bar" aria-hidden="true">
+          <div class="progress-bar__fill" style="width: 96%"></div>
+        </div>
+        <h1>Pagamento</h1>
+        <p class="muted">
+          Escolha como deseja pagar. Integração com Asaas será adicionada depois — aqui é apenas simulação visual.
+        </p>
+
+        <div class="card stack" style="margin-top: 1.5rem">
+          <div class="flex-between">
+            <span class="muted">Total da compra</span>
+            <strong id="pay-total" style="font-size: 1.25rem">—</strong>
+          </div>
+          <p class="small mb-0">
+            <span id="pay-qty">—</span> · Encontro com Deus · agosto/2025
+          </p>
+        </div>
+
+        <div class="pay-tabs" role="tablist" aria-label="Forma de pagamento">
+          <button type="button" class="pay-tab is-active" data-tab="pix" role="tab" aria-selected="true">
+            Pix
+          </button>
+          <button type="button" class="pay-tab" data-tab="cartao" role="tab" aria-selected="false">
+            Cartão
+          </button>
+          <button type="button" class="pay-tab" data-tab="boleto" role="tab" aria-selected="false">
+            Boleto
+          </button>
+        </div>
+
+        <div id="panel-pix" class="pay-panel is-active card stack" role="tabpanel">
+          <p class="muted small mb-0">Escaneie o QR Code ou copie o código para pagar no app do seu banco.</p>
+          <div class="qr-mock" aria-hidden="true"></div>
+          <div class="pix-code" id="pix-code">
+            00020126580014br.gov.bcb.pix0136ecd-mock-e7f3a9c2-4b1d-8c0e-prototipo5204000053039865802BR5913ENCONTRO
+            COM DEUS6009SAO PAULO62070503***6304ABCD
+          </div>
+          <p class="small text-center mb-0">Vencimento simulado: 24h após a geração.</p>
+        </div>
+
+        <div id="panel-cartao" class="pay-panel card stack" role="tabpanel">
+          <div class="field">
+            <label class="field-label" for="cc-num">Número do cartão</label>
+            <input type="text" id="cc-num" placeholder="0000 0000 0000 0000" inputmode="numeric" />
+          </div>
+          <div class="flex-between" style="align-items: flex-end">
+            <div class="field" style="flex: 1; margin-bottom: 0">
+              <label class="field-label" for="cc-val">Validade</label>
+              <input type="text" id="cc-val" placeholder="MM/AA" />
+            </div>
+            <div class="field" style="width: 120px; margin-bottom: 0">
+              <label class="field-label" for="cc-cvv">CVV</label>
+              <input type="text" id="cc-cvv" placeholder="•••" maxlength="4" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="cc-nome">Nome impresso no cartão</label>
+            <input type="text" id="cc-nome" placeholder="Como está no cartão" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="cc-parc">Parcelas (visual)</label>
+            <select id="cc-parc">
+              <option id="opt-parc-1">1x sem juros (simulação)</option>
+              <option>2x simulado</option>
+              <option>3x simulado</option>
+            </select>
+          </div>
+          <p class="small mb-0">Campos apenas ilustrativos. Nenhum dado é enviado ou armazenado.</p>
+        </div>
+
+        <div id="panel-boleto" class="pay-panel card stack" role="tabpanel">
+          <p class="muted small">
+            O boleto será gerado após a confirmação. Você poderá pagar em qualquer banco ou lotérica. A
+            compensação pode levar até 2 dias úteis (simulado).
+          </p>
+          <button type="button" class="btn btn--secondary btn--block" id="btn-boleto-fake">
+            Gerar boleto (simulação)
+          </button>
+          <p class="small text-center mb-0 hidden" id="boleto-msg">
+            Boleto fictício gerado — linha digitável apareceria aqui após integração.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="flow-footer">
+      <div class="flow-footer__inner">
+        <a class="btn btn--primary btn--block btn--lg" id="btn-pay-done" href="confirmacao.html"
+          >Confirmar pagamento (protótipo)</a
+        >
+      </div>
+    </footer>
+
+    <script src="js/flow.js"></script>
+    <script>
+      (function () {
+        var qty = ECD.getQty();
+        if (!qty) {
+          window.location.href = "quantidade.html";
+          return;
+        }
+        var total = qty * ECD.PRICE;
+        document.getElementById("pay-total").textContent = ECD.formatMoney(total);
+        document.getElementById("pay-qty").textContent =
+          qty + " " + (qty === 1 ? "inscrição" : "inscrições");
+        document.getElementById("opt-parc-1").textContent =
+          "1x de " + ECD.formatMoney(total) + " sem juros (simulação)";
+
+        var tabs = document.querySelectorAll(".pay-tab");
+        var panels = {
+          pix: document.getElementById("panel-pix"),
+          cartao: document.getElementById("panel-cartao"),
+          boleto: document.getElementById("panel-boleto"),
+        };
+        function activate(name) {
+          tabs.forEach(function (t) {
+            var on = t.getAttribute("data-tab") === name;
+            t.classList.toggle("is-active", on);
+            t.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          Object.keys(panels).forEach(function (k) {
+            panels[k].classList.toggle("is-active", k === name);
+          });
+        }
+        tabs.forEach(function (t) {
+          t.addEventListener("click", function () {
+            activate(t.getAttribute("data-tab"));
+          });
+        });
+
+        document.getElementById("btn-boleto-fake").onclick = function () {
+          document.getElementById("boleto-msg").classList.remove("hidden");
+        };
+
+        document.getElementById("btn-pay-done").addEventListener("click", function (e) {
+          e.preventDefault();
+          var method = document.querySelector(".pay-tab.is-active").getAttribute("data-tab");
+          var labels = { pix: "Pix", cartao: "Cartão", boleto: "Boleto" };
+          var now = new Date();
+          var pedido =
+            "ECD-" +
+            now.getFullYear() +
+            String(now.getMonth() + 1).padStart(2, "0") +
+            String(now.getDate()).padStart(2, "0") +
+            "-" +
+            String(Math.floor(Math.random() * 9000) + 1000);
+          ECD.setOrder({
+            pedido: pedido,
+            qty: qty,
+            total: total,
+            pagamento: method,
+            metodoLabel: labels[method] || method,
+            dataPedido: now.toLocaleString("pt-BR"),
+            inscritos: ECD.getPersons(),
+          });
+          window.location.href = "confirmacao.html";
+        });
+      })();
+    </script>
+  </body>
+</html>

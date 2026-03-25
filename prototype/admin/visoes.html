@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Visões operacionais — Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/app.css" />
+  </head>
+  <body>
+    <div class="admin-body">
+      <aside class="admin-sidebar">
+        <div class="admin-brand">Encontro com Deus</div>
+        <nav class="admin-nav">
+          <a href="index.html">Dashboard</a>
+          <a href="inscricoes.html">Inscrições</a>
+          <a href="visoes.html" class="is-active">Visões operacionais</a>
+          <a href="../index.html" style="margin-top: 1rem; opacity: 0.7">← Site público</a>
+        </nav>
+      </aside>
+      <main class="admin-main">
+        <div class="admin-header">
+          <div>
+            <h1>Visões operacionais</h1>
+            <p class="muted small mb-0">
+              Separações úteis para montagem de grupos e quartos — foco em sexo, transporte e idade.
+            </p>
+          </div>
+        </div>
+
+        <div class="pay-tabs" style="margin-bottom: 1.5rem">
+          <button type="button" class="pay-tab is-active" data-v="sexo">Por sexo</button>
+          <button type="button" class="pay-tab" data-v="transporte">Por transporte</button>
+          <button type="button" class="pay-tab" data-v="idade">Por idade</button>
+        </div>
+
+        <div id="view-sexo" class="stack">
+          <div class="detail-grid" id="grid-sexo"></div>
+        </div>
+        <div id="view-transporte" class="stack hidden">
+          <div class="detail-grid" id="grid-transporte"></div>
+        </div>
+        <div id="view-idade" class="stack hidden">
+          <div class="detail-grid" id="grid-idade"></div>
+        </div>
+      </main>
+    </div>
+    <script src="../js/admin-mock.js"></script>
+    <script>
+      (function () {
+        ECD_ADMIN.seedIfNeeded();
+        var list = ECD_ADMIN.getRegistrations();
+
+        function groupBy(keyFn) {
+          var m = {};
+          list.forEach(function (r) {
+            var k = keyFn(r);
+            if (!m[k]) m[k] = [];
+            m[k].push(r);
+          });
+          return m;
+        }
+
+        function cardForGroup(title, people) {
+          var card = document.createElement("div");
+          card.className = "card";
+          var ul = people
+            .map(function (p) {
+              return (
+                "<li style=\"margin-bottom:0.5rem\"><strong>" +
+                p.nome +
+                "</strong><span class=\"small\" style=\"display:block;color:var(--text-secondary)\">" +
+                p.idade +
+                " anos · " +
+                p.transporte +
+                "</span></li>"
+              );
+            })
+            .join("");
+          card.innerHTML =
+            "<h3 style=\"margin-top:0\">" +
+            title +
+            ' <span class="badge badge--neutral">' +
+            people.length +
+            "</span></h3><ul style=\"list-style:none;padding:0;margin:0\">" +
+            ul +
+            "</ul>";
+          return card;
+        }
+
+        var gs = document.getElementById("grid-sexo");
+        var byS = groupBy(function (r) {
+          return r.sexo;
+        });
+        Object.keys(byS).forEach(function (k) {
+          gs.appendChild(cardForGroup(k, byS[k]));
+        });
+
+        var gt = document.getElementById("grid-transporte");
+        var byT = groupBy(function (r) {
+          return r.transporte;
+        });
+        Object.keys(byT).forEach(function (k) {
+          gt.appendChild(cardForGroup(k, byT[k]));
+        });
+
+        function faixaLabel(idade) {
+          if (idade <= 17) return "13–17 anos";
+          if (idade <= 29) return "18–29 anos";
+          if (idade <= 44) return "30–44 anos";
+          return "45+ anos";
+        }
+        var gi = document.getElementById("grid-idade");
+        var byI = groupBy(function (r) {
+          return faixaLabel(r.idade);
+        });
+        var order = ["13–17 anos", "18–29 anos", "30–44 anos", "45+ anos"];
+        order.forEach(function (k) {
+          if (byI[k] && byI[k].length) gi.appendChild(cardForGroup(k, byI[k]));
+        });
+        Object.keys(byI).forEach(function (k) {
+          if (order.indexOf(k) === -1 && byI[k].length) gi.appendChild(cardForGroup(k, byI[k]));
+        });
+
+        var tabs = document.querySelectorAll(".pay-tab[data-v]");
+        function show(name) {
+          tabs.forEach(function (t) {
+            t.classList.toggle("is-active", t.getAttribute("data-v") === name);
+          });
+          document.getElementById("view-sexo").classList.toggle("hidden", name !== "sexo");
+          document.getElementById("view-transporte").classList.toggle("hidden", name !== "transporte");
+          document.getElementById("view-idade").classList.toggle("hidden", name !== "idade");
+        }
+        tabs.forEach(function (t) {
+          t.addEventListener("click", function () {
+            show(t.getAttribute("data-v"));
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

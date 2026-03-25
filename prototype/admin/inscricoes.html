@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inscrições — Admin · Encontro com Deus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/app.css" />
+  </head>
+  <body>
+    <div class="admin-body">
+      <aside class="admin-sidebar">
+        <div class="admin-brand">Encontro com Deus</div>
+        <nav class="admin-nav">
+          <a href="index.html">Dashboard</a>
+          <a href="inscricoes.html" class="is-active">Inscrições</a>
+          <a href="visoes.html">Visões operacionais</a>
+          <a href="../index.html" style="margin-top: 1rem; opacity: 0.7">← Site público</a>
+        </nav>
+      </aside>
+      <main class="admin-main">
+        <div class="admin-header">
+          <div>
+            <h1>Inscrições</h1>
+            <p class="muted small mb-0">Lista geral com filtros operacionais.</p>
+          </div>
+        </div>
+
+        <div class="filters-bar">
+          <select id="f-sexo" aria-label="Filtrar por sexo">
+            <option value="">Sexo: todos</option>
+            <option value="Masculino">Masculino</option>
+            <option value="Feminino">Feminino</option>
+            <option value="Prefiro não informar">Prefiro não informar</option>
+          </select>
+          <select id="f-faixa" aria-label="Filtrar por idade">
+            <option value="">Faixa etária: todas</option>
+            <option value="13-17">13–17</option>
+            <option value="18-29">18–29</option>
+            <option value="30-44">30–44</option>
+            <option value="45+">45+</option>
+          </select>
+          <select id="f-transporte" aria-label="Filtrar por transporte">
+            <option value="">Transporte: todos</option>
+          </select>
+          <select id="f-pagamento" aria-label="Filtrar por pagamento">
+            <option value="">Pagamento: todos</option>
+            <option value="Pago">Pago</option>
+            <option value="Aguardando">Aguardando</option>
+          </select>
+          <select id="f-menor" aria-label="Filtrar menores">
+            <option value="">Menor de idade: todos</option>
+            <option value="sim">Apenas menores</option>
+            <option value="nao">Apenas maiores</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Idade</th>
+                <th>Sexo</th>
+                <th>Transporte</th>
+                <th>Telefone</th>
+                <th>Inscrição</th>
+                <th>Pagamento</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+    <script src="../js/admin-mock.js"></script>
+    <script>
+      (function () {
+        ECD_ADMIN.seedIfNeeded();
+        var all = ECD_ADMIN.getRegistrations();
+        var transpSel = document.getElementById("f-transporte");
+        var transps = {};
+        all.forEach(function (r) {
+          if (r.transporte) transps[r.transporte] = true;
+        });
+        Object.keys(transps)
+          .sort()
+          .forEach(function (t) {
+            var o = document.createElement("option");
+            o.value = t;
+            o.textContent = t;
+            transpSel.appendChild(o);
+          });
+
+        function faixa(idade) {
+          if (idade <= 17) return "13-17";
+          if (idade <= 29) return "18-29";
+          if (idade <= 44) return "30-44";
+          return "45+";
+        }
+
+        function badgeClass(s) {
+          if (s === "Pago") return "badge--success";
+          if (s === "Aguardando") return "badge--warn";
+          return "badge--neutral";
+        }
+
+        function render() {
+          var fs = document.getElementById("f-sexo").value;
+          var ff = document.getElementById("f-faixa").value;
+          var ft = document.getElementById("f-transporte").value;
+          var fp = document.getElementById("f-pagamento").value;
+          var fm = document.getElementById("f-menor").value;
+          var tb = document.getElementById("tbody");
+          tb.innerHTML = "";
+          all.forEach(function (r) {
+            if (fs && r.sexo !== fs) return;
+            if (ff && faixa(r.idade) !== ff) return;
+            if (ft && r.transporte !== ft) return;
+            if (fp && r.statusPagamento !== fp) return;
+            if (fm === "sim" && r.idade >= 18) return;
+            if (fm === "nao" && r.idade < 18) return;
+            var tr = document.createElement("tr");
+            tr.innerHTML =
+              "<td>" +
+              r.nome +
+              "</td><td>" +
+              r.idade +
+              "</td><td>" +
+              r.sexo +
+              "</td><td>" +
+              r.transporte +
+              "</td><td>" +
+              r.telefone +
+              '</td><td><span class="badge badge--success">' +
+              r.statusInscricao +
+              '</span></td><td><span class="badge ' +
+              badgeClass(r.statusPagamento) +
+              '">' +
+              r.statusPagamento +
+              '</span></td><td><a href="detalhe.html?id=' +
+              encodeURIComponent(r.id) +
+              '" style="font-size:13px;font-weight:600">Abrir</a></td>';
+            tb.appendChild(tr);
+          });
+        }
+
+        ["f-sexo", "f-faixa", "f-transporte", "f-pagamento", "f-menor"].forEach(function (id) {
+          document.getElementById(id).addEventListener("change", render);
+        });
+        render();
+      })();
+    </script>
+  </body>
+</html>

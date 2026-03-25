@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inscrição confirmada — Encontro com Deus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body class="flow-shell">
+    <main class="flow-main" style="display: flex; align-items: center; min-height: 70vh">
+      <div class="container container--narrow text-center">
+        <div class="progress-bar" aria-hidden="true">
+          <div class="progress-bar__fill" style="width: 100%"></div>
+        </div>
+        <div class="success-icon" aria-hidden="true">✓</div>
+        <h1>Inscrição recebida</h1>
+        <p class="muted">
+          Obrigado! Seu pedido foi registrado neste protótipo. Em produção, você receberia um e-mail com os
+          próximos passos.
+        </p>
+
+        <div class="card stack text-left" style="margin-top: 2rem; text-align: left">
+          <div class="flex-between">
+            <span class="muted">Número do pedido</span>
+            <strong id="ord-id">—</strong>
+          </div>
+          <div class="flex-between">
+            <span class="muted">Status do pagamento</span>
+            <span class="badge badge--success" id="ord-pay">—</span>
+          </div>
+          <p class="small mb-0" id="ord-metodo"></p>
+          <div class="flex-between">
+            <span class="muted">Total</span>
+            <strong id="ord-total">—</strong>
+          </div>
+          <hr style="border: none; border-top: 1px solid var(--border); margin: 0.5rem 0" />
+          <h3 style="font-size: 0.95rem; margin: 0">Inscritos</h3>
+          <ul class="stack-sm" id="ord-list" style="margin: 0; list-style: none; padding: 0"></ul>
+        </div>
+
+        <div class="card card--flat stack-sm text-left" style="margin-top: 1rem">
+          <h3 style="font-size: 0.95rem; margin: 0">Próximos passos</h3>
+          <ul class="list-check" style="margin: 0">
+            <li>Guarde o número do pedido para referência.</li>
+            <li>Verifique sua caixa de entrada (e spam) para instruções de logística.</li>
+            <li>Em caso de dúvida, fale com a equipe pelo canal oficial do evento.</li>
+          </ul>
+        </div>
+
+        <div class="stack-sm" style="margin-top: 2rem">
+          <a class="btn btn--primary btn--block btn--lg" href="index.html" id="btn-home">Voltar ao início</a>
+          <a class="btn btn--secondary btn--block" href="admin/inscricoes.html">Ver na área administrativa</a>
+        </div>
+      </div>
+    </main>
+
+    <script src="js/flow.js"></script>
+    <script src="js/admin-mock.js"></script>
+    <script>
+      (function () {
+        function loadLastOrder() {
+          try {
+            return JSON.parse(sessionStorage.getItem("ecd_last_confirmation"));
+          } catch (e) {
+            return null;
+          }
+        }
+        var order = ECD.getOrder() || loadLastOrder();
+        if (!order || !order.pedido) {
+          window.location.href = "quantidade.html";
+          return;
+        }
+        document.getElementById("ord-id").textContent = order.pedido;
+        document.getElementById("ord-total").textContent = ECD.formatMoney(order.total);
+        document.getElementById("ord-pay").textContent = "Pago (simulado)";
+        var meta = document.getElementById("ord-metodo");
+        if (order.metodoLabel) {
+          meta.textContent = "Forma escolhida: " + order.metodoLabel + ".";
+        } else {
+          meta.textContent = "";
+        }
+        var ul = document.getElementById("ord-list");
+        order.inscritos.forEach(function (p) {
+          var a = p.blockA || {};
+          var d = p.blockD || {};
+          var li = document.createElement("li");
+          li.style.listStyle = "none";
+          li.style.paddingLeft = "0";
+          li.style.marginBottom = "0.75rem";
+          li.innerHTML =
+            "<strong style=\"color:var(--text)\">" +
+            (a.nome || "—") +
+            "</strong><br><span class=\"small\">" +
+            (a.sexo || "—") +
+            " · " +
+            (a.idade || "—") +
+            " anos · " +
+            (d.transporte || "—") +
+            "</span>";
+          ul.appendChild(li);
+        });
+
+        var donePedido = sessionStorage.getItem("ecd_confirm_done");
+        if (donePedido !== order.pedido) {
+          ECD_ADMIN.seedIfNeeded();
+          ECD_ADMIN.appendFromCheckoutOrder(order);
+          sessionStorage.setItem("ecd_confirm_done", order.pedido);
+          sessionStorage.setItem("ecd_last_confirmation", JSON.stringify(order));
+          ECD.clearFlow();
+        }
+
+        document.getElementById("btn-home").addEventListener("click", function () {
+          sessionStorage.removeItem("ecd_confirm_done");
+          sessionStorage.removeItem("ecd_last_confirmation");
+          sessionStorage.removeItem("ecd_wizard_step");
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quantidade de inscritos — Encontro com Deus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body class="flow-shell">
+    <header class="flow-header">
+      <div class="flow-header__inner">
+        <a class="link-back" href="index.html">← Voltar</a>
+        <span class="small">Inscrição</span>
+      </div>
+    </header>
+
+    <main class="flow-main">
+      <div class="container container--narrow">
+        <div class="progress-bar" aria-hidden="true">
+          <div class="progress-bar__fill" style="width: 12%"></div>
+        </div>
+        <h1>Quantas pessoas?</h1>
+        <p class="muted">
+          Escolha quantas pessoas farão parte desta inscrição. Cada uma terá sua
+          própria ficha. O valor total será calculado automaticamente.
+        </p>
+
+        <div class="card stack" style="margin-top: 1.5rem">
+          <div class="qty-row">
+            <div>
+              <strong>Inscritos</strong>
+              <p class="small mb-0">Mínimo 1 · máximo 20 neste protótipo</p>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" id="qty-minus" aria-label="Diminuir">−</button>
+              <span class="qty-value" id="qty-display">1</span>
+              <button type="button" class="qty-btn" id="qty-plus" aria-label="Aumentar">+</button>
+            </div>
+          </div>
+          <div>
+            <div class="price-row">
+              <span class="muted">Valor por pessoa</span>
+              <span id="unit-price">R$ 250,00</span>
+            </div>
+            <div class="price-row price-row--total">
+              <span>Total</span>
+              <span id="total-price">R$ 250,00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="flow-footer">
+      <div class="flow-footer__inner">
+        <a class="btn btn--primary btn--block btn--lg" id="btn-continue" href="inscricao.html"
+          >Continuar</a>
+      </div>
+    </footer>
+
+    <script src="js/flow.js"></script>
+    <script>
+      (function () {
+        var qty = ECD.getQty() || 1;
+        var display = document.getElementById("qty-display");
+        var totalEl = document.getElementById("total-price");
+        function render() {
+          display.textContent = String(qty);
+          totalEl.textContent = ECD.formatMoney(qty * ECD.PRICE);
+        }
+        document.getElementById("qty-minus").onclick = function () {
+          if (qty > 1) {
+            qty--;
+            render();
+          }
+        };
+        document.getElementById("qty-plus").onclick = function () {
+          if (qty < 20) {
+            qty++;
+            render();
+          }
+        };
+        render();
+        document.getElementById("btn-continue").addEventListener("click", function (e) {
+          e.preventDefault();
+          ECD.setQty(qty);
+          ECD.initPersonsFromQty();
+          window.location.href = "inscricao.html";
+        });
+      })();
+    </script>
+  </body>
+</html>

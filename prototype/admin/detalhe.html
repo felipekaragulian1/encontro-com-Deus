@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Detalhe da inscrição — Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/app.css" />
+  </head>
+  <body>
+    <div class="admin-body">
+      <aside class="admin-sidebar">
+        <div class="admin-brand">Encontro com Deus</div>
+        <nav class="admin-nav">
+          <a href="index.html">Dashboard</a>
+          <a href="inscricoes.html" class="is-active">Inscrições</a>
+          <a href="visoes.html">Visões operacionais</a>
+          <a href="../index.html" style="margin-top: 1rem; opacity: 0.7">← Site público</a>
+        </nav>
+      </aside>
+      <main class="admin-main">
+        <p class="mb-0"><a href="inscricoes.html" class="muted small">← Voltar à lista</a></p>
+        <div class="admin-header" style="margin-bottom: 1rem">
+          <div>
+            <h1 id="d-nome">—</h1>
+            <p class="muted small mb-0"><span id="d-id">—</span> · <span id="d-status">—</span></p>
+          </div>
+          <span class="badge badge--success" id="d-pay">—</span>
+        </div>
+
+        <div class="detail-grid">
+          <div class="card detail-section">
+            <h3>Dados pessoais</h3>
+            <dl class="detail-dl" id="dl-pessoal"></dl>
+          </div>
+          <div class="card detail-section">
+            <h3>Saúde</h3>
+            <dl class="detail-dl" id="dl-saude"></dl>
+          </div>
+          <div class="card detail-section">
+            <h3>Contato de emergência</h3>
+            <dl class="detail-dl" id="dl-emg"></dl>
+          </div>
+          <div class="card detail-section hidden" id="box-menor">
+            <h3>Responsável (menor)</h3>
+            <dl class="detail-dl" id="dl-menor"></dl>
+          </div>
+          <div class="card detail-section">
+            <h3>Transporte</h3>
+            <dl class="detail-dl" id="dl-log"></dl>
+          </div>
+          <div class="card detail-section">
+            <h3>Histórico (mock)</h3>
+            <ul class="timeline" id="tl"></ul>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script src="../js/admin-mock.js"></script>
+    <script>
+      (function () {
+        ECD_ADMIN.seedIfNeeded();
+        var params = new URLSearchParams(window.location.search);
+        var id = params.get("id");
+        var list = ECD_ADMIN.getRegistrations();
+        var r = list.find(function (x) {
+          return x.id === id;
+        });
+        if (!r) {
+          document.querySelector(".admin-main").innerHTML =
+            '<p class="muted">Inscrição não encontrada. <a href="inscricoes.html">Voltar</a></p>';
+          return;
+        }
+        document.getElementById("d-nome").textContent = r.nome;
+        document.getElementById("d-id").textContent = r.id;
+        document.getElementById("d-status").textContent = r.statusInscricao;
+        var payEl = document.getElementById("d-pay");
+        payEl.textContent = r.statusPagamento;
+        payEl.className =
+          "badge " + (r.statusPagamento === "Pago" ? "badge--success" : "badge--warn");
+
+        function dl(dlEl, pairs) {
+          dlEl.innerHTML = pairs
+            .map(function (p) {
+              return "<dt>" + p[0] + "</dt><dd>" + p[1] + "</dd>";
+            })
+            .join("");
+        }
+        dl(document.getElementById("dl-pessoal"), [
+          ["E-mail", r.email],
+          ["Telefone", r.telefone],
+          ["CPF", r.cpf],
+          ["Nascimento", r.nascimento],
+          ["Idade", r.idade + " anos"],
+          ["Sexo", r.sexo],
+          ["Quem convidou", r.convidou],
+          ["Igreja", r.igreja],
+          ["Frequenta igreja", r.frequenta],
+        ]);
+        var s = r.saude || {};
+        dl(document.getElementById("dl-saude"), [
+          ["Medicação", s.medicacao],
+          ["Doença / condição", s.doenca],
+          ["Gestante", s.gestante],
+          ["Observações", s.obs],
+        ]);
+        dl(document.getElementById("dl-emg"), [
+          ["Nome", s.emergenciaNome],
+          ["Telefone", s.emergenciaTel],
+        ]);
+        if (r.menor) {
+          document.getElementById("box-menor").classList.remove("hidden");
+          var m = r.menor;
+          dl(document.getElementById("dl-menor"), [
+            ["Responsável", m.responsavel],
+            ["CPF", m.cpf],
+            ["Telefone", m.telefone],
+            ["Parentesco", m.parentesco],
+            ["Autorização", m.autorizacao ? "Confirmada" : "Pendente"],
+          ]);
+        }
+        var l = r.logistica || {};
+        dl(document.getElementById("dl-log"), [
+          ["Meio", l.transporte || r.transporte],
+          ["Observações", l.obs || "—"],
+        ]);
+        var tl = document.getElementById("tl");
+        (r.historico || []).forEach(function (h) {
+          var li = document.createElement("li");
+          li.innerHTML = "<strong>" + h.quando + "</strong><br>" + h.texto;
+          tl.appendChild(li);
+        });
+      })();
+    </script>
+  </body>
+</html>

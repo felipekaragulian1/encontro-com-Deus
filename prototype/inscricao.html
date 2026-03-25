@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ficha de inscrição — Encontro com Deus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body class="flow-shell">
+    <header class="flow-header">
+      <div class="flow-header__inner">
+        <a class="link-back" href="quantidade.html" id="link-back">← Voltar</a>
+        <span class="small">Checkout</span>
+      </div>
+    </header>
+
+    <main class="flow-main">
+      <div class="container container--narrow">
+        <div class="progress-bar" aria-hidden="true">
+          <div class="progress-bar__fill" id="progress-fill"></div>
+        </div>
+        <h1 style="margin-bottom: 0.35rem">Fichas de inscrição</h1>
+        <p class="muted small mb-0" id="intro-line"></p>
+
+        <div class="accordion-list" id="accordion-root" aria-label="Inscritos"></div>
+      </div>
+    </main>
+
+    <footer class="flow-footer">
+      <div class="flow-footer__inner">
+        <button type="button" class="btn btn--primary btn--block btn--lg" id="btn-resumo">
+          Ir para resumo
+        </button>
+      </div>
+    </footer>
+
+    <script src="js/flow.js"></script>
+    <script>
+      (function () {
+        var qty = ECD.getQty();
+        if (!qty) {
+          window.location.href = "quantidade.html";
+          return;
+        }
+        ECD.initPersonsFromQty();
+        sessionStorage.removeItem("ecd_wizard_step");
+
+        document.getElementById("intro-line").textContent =
+          qty === 1
+            ? "As fichas começam recolhidas. Toque no título para expandir ou recolher."
+            : "As fichas começam recolhidas. Toque em um inscrito para abrir (só uma por vez); toque de novo no mesmo título para recolher.";
+
+        /** Índice do inscrito com painel aberto, ou -1 se todos recolhidos */
+        var openIndex = -1;
+        var root = document.getElementById("accordion-root");
+
+        function saveOpenPanel() {
+          if (openIndex >= 0) {
+            savePerson(openIndex);
+            updateSubtitle(openIndex);
+          }
+        }
+
+        function pid(i, name) {
+          return "p" + i + "-" + name;
+        }
+        function el(i, name) {
+          return document.getElementById(pid(i, name));
+        }
+
+        function personMinor(i) {
+          var n = el(i, "nascimento");
+          if (!n || !n.value) return false;
+          var age = ECD.ageFromBirth(n.value);
+          return age !== null && age < 18;
+        }
+
+        function syncIdade(i) {
+          var n = el(i, "nascimento");
+          var idadeEl = el(i, "idade");
+          if (!n || !idadeEl) return;
+          var ag = ECD.ageFromBirth(n.value);
+          idadeEl.value = ag != null ? String(ag) : "";
+          var wrap = el(i, "menor-wrap");
+          if (!wrap) return;
+          if (personMinor(i)) wrap.classList.remove("hidden");
+          else wrap.classList.add("hidden");
+        }
+
+        function gatherPersonFromDom(i) {
+          function v(name) {
+            var e = el(i, name);
+            return e ? e.value : "";
+          }
+          function c(name) {
+            var e = el(i, name);
+            return e && e.type === "checkbox" ? e.checked : false;
+          }
+          return {
+            blockA: {
+              nome: v("nome"),
+              email: v("email"),
+              telefone: v("telefone"),
+              cpf: v("cpf"),
+              nascimento: v("nascimento"),
+              idade: v("idade"),
+              sexo: v("sexo"),
+              convidou: v("convidou"),
+              igreja: v("igreja"),
+              frequenta: v("frequenta"),
+            },
+            blockB: {
+              medicacao: v("medicacao"),
+              doenca: v("doenca"),
+              gestante: v("gestante"),
+              obsSaude: v("obsSaude"),
+              emergenciaNome: v("emergenciaNome"),
+              emergenciaTel: v("emergenciaTel"),
+            },
+            blockC: {
+              responsavel: v("responsavel"),
+              cpfResponsavel: v("cpfResponsavel"),
+              telResponsavel: v("telResponsavel"),
+              parentesco: v("parentesco"),
+              autorizacao: c("aut"),
+            },
+            blockD: {
+              transporte: v("transporte"),
+              obsLogistica: v("obsLogistica"),
+            },
+          };
+        }
+
+        function savePerson(i) {
+          var persons = ECD.getPersons();
+          var g = gatherPersonFromDom(i);
+          persons[i] = persons[i] || {};
+          persons[i].blockA = g.blockA;
+          persons[i].blockB = g.blockB;
+          persons[i].blockC = g.blockC;
+          persons[i].blockD = g.blockD;
+          ECD.setPersons(persons);
+        }
+
+        function fillPerson(i) {
+          var persons = ECD.getPersons();
+          var p = persons[i] || {};
+          function set(name, val) {
+            var e = el(i, name);
+            if (!e) return;
+            if (e.type === "checkbox") e.checked = !!val;
+            else e.value = val != null && val !== undefined ? val : "";
+          }
+          var a = p.blockA || {};
+          set("nome", a.nome);
+          set("email", a.email);
+          set("telefone", a.telefone);
+          set("cpf", a.cpf);
+          set("nascimento", a.nascimento);
+          set("sexo", a.sexo);
+          set("convidou", a.convidou);
+          set("igreja", a.igreja);
+          set("frequenta", a.frequenta || "Sim");
+          var b = p.blockB || {};
+          set("medicacao", b.medicacao || "Não");
+          set("doenca", b.doenca || "Não");
+          set("gestante", b.gestante || "Não");
+          set("obsSaude", b.obsSaude);
+          set("emergenciaNome", b.emergenciaNome);
+          set("emergenciaTel", b.emergenciaTel);
+          var c = p.blockC || {};
+          set("responsavel", c.responsavel);
+          set("cpfResponsavel", c.cpfResponsavel);
+          set("telResponsavel", c.telResponsavel);
+          set("parentesco", c.parentesco);
+          var aut = el(i, "aut");
+          if (aut) aut.checked = !!c.autorizacao;
+          var d = p.blockD || {};
+          set("transporte", d.transporte);
+          set("obsLogistica", d.obsLogistica);
+          syncIdade(i);
+        }
+
+        function updateSubtitle(i) {
+          var persons = ECD.getPersons();
+          var nome = (persons[i] && persons[i].blockA && persons[i].blockA.nome) || "";
+          var sub = document.getElementById("acc-sub-" + i);
+          if (sub) sub.textContent = nome ? nome : "Toque para preencher";
+        }
+
+        function updateAllSubtitles() {
+          for (var i = 0; i < qty; i++) updateSubtitle(i);
+        }
+
+        function personComplete(i) {
+          var persons = ECD.getPersons();
+          var p = persons[i] || {};
+          var a = p.blockA || {};
+          var b = p.blockB || {};
+          var d = p.blockD || {};
+          if (!a.nome || !a.email || !a.telefone || !a.cpf || !a.nascimento || !a.sexo) return false;
+          if (!b.emergenciaNome || !b.emergenciaTel) return false;
+          if (!d.transporte) return false;
+          var age = ECD.ageFromBirth(a.nascimento);
+          if (age !== null && age < 18) {
+            var c = p.blockC || {};
+            if (!c.responsavel || !c.cpfResponsavel || !c.telResponsavel || !c.autorizacao) return false;
+          }
+          return true;
+        }
+
+        function updateProgress() {
+          var n = 0;
+          for (var i = 0; i < qty; i++) {
+            if (personComplete(i)) n++;
+          }
+          var pct = qty ? (n / qty) * 100 : 0;
+          document.getElementById("progress-fill").style.width = pct + "%";
+        }
+
+        function closeAllAccordions() {
+          root.querySelectorAll(".accordion-item").forEach(function (item) {
+            item.classList.remove("is-open");
+            var t = item.querySelector(".accordion-trigger");
+            if (t) t.setAttribute("aria-expanded", "false");
+          });
+        }
+
+        function openAccordion(i) {
+          closeAllAccordions();
+          var item = document.getElementById("acc-item-" + i);
+          if (item) {
+            item.classList.add("is-open");
+            var t = item.querySelector(".accordion-trigger");
+            if (t) t.setAttribute("aria-expanded", "true");
+          }
+          openIndex = i;
+          fillPerson(i);
+        }
+
+        function panelHtml(i) {
+          return (
+            '<div class="accordion-panel" id="acc-panel-' +
+            i +
+            '" role="region">' +
+            '<div class="form-subsection">' +
+            '<h3>Dados pessoais</h3>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "nome") +
+            '">Nome completo</label>' +
+            '<input type="text" id="' +
+            pid(i, "nome") +
+            '" required placeholder="Como no documento" /></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "email") +
+            '">E-mail</label>' +
+            '<input type="email" id="' +
+            pid(i, "email") +
+            '" required /></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "telefone") +
+            '">Telefone (WhatsApp)</label>' +
+            '<input type="tel" id="' +
+            pid(i, "telefone") +
+            '" required placeholder="(00) 00000-0000" /></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "cpf") +
+            '">CPF</label>' +
+            '<input type="text" id="' +
+            pid(i, "cpf") +
+            '" required placeholder="000.000.000-00" /></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "nascimento") +
+            '">Data de nascimento</label>' +
+            '<input type="date" id="' +
+            pid(i, "nascimento") +
+            '" required /></div>' +
+            '<p class="field-hint">A idade é calculada automaticamente. Menores de 18 anos verão o bloco de responsável.</p>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "idade") +
+            '">Idade</label>' +
+            '<input type="number" id="' +
+            pid(i, "idade") +
+            '" readonly class="muted" /></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "sexo") +
+            '">Sexo</label>' +
+            '<select id="' +
+            pid(i, "sexo") +
+            '" required>' +
+            '<option value="">Selecione</option>' +
+            '<option value="Feminino">Feminino</option>' +
+            '<option value="Masculino">Masculino</option>' +
+            '<option value="Prefiro não informar">Prefiro não informar</option></select></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "convidou") +
+            '">Quem convidou?</label>' +
+            '<input type="text" id="' +
+            pid(i, "convidou") +
+            '" placeholder="Nome do convidante ou ministério" /></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "igreja") +
+            '">Igreja / comunidade</label>' +
+            '<input type="text" id="' +
+            pid(i, "igreja") +
+            '" /></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "frequenta") +
+            '">Frequenta alguma igreja?</label>' +
+            '<select id="' +
+            pid(i, "frequenta") +
+            '"><option value="Sim">Sim</option><option value="Não">Não</option></select></div>' +
+            "</div>" +
+            '<div class="form-subsection">' +
+            "<h3>Saúde e segurança</h3>" +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "medicacao") +
+            '">Toma medicação contínua?</label>' +
+            '<select id="' +
+            pid(i, "medicacao") +
+            '"><option value="Não">Não</option><option value="Sim">Sim</option></select></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "doenca") +
+            '">Possui alguma doença ou condição relevante?</label>' +
+            '<select id="' +
+            pid(i, "doenca") +
+            '"><option value="Não">Não</option><option value="Sim">Sim</option></select></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "gestante") +
+            '">É gestante?</label>' +
+            '<select id="' +
+            pid(i, "gestante") +
+            '"><option value="Não">Não</option><option value="Sim">Sim</option><option value="Não se aplica">Não se aplica</option></select></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "obsSaude") +
+            '">Observações importantes</label>' +
+            '<textarea id="' +
+            pid(i, "obsSaude") +
+            '" placeholder="Alergias, limitações, etc."></textarea></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "emergenciaNome") +
+            '">Contato de emergência — nome</label>' +
+            '<input type="text" id="' +
+            pid(i, "emergenciaNome") +
+            '" required /></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "emergenciaTel") +
+            '">Contato de emergência — telefone</label>' +
+            '<input type="tel" id="' +
+            pid(i, "emergenciaTel") +
+            '" required /></div>' +
+            "</div>" +
+            '<div class="form-subsection hidden" id="' +
+            pid(i, "menor-wrap") +
+            '">' +
+            "<h3>Menor de idade</h3>" +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "responsavel") +
+            '">Nome do responsável legal</label>' +
+            '<input type="text" id="' +
+            pid(i, "responsavel") +
+            '" /></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "cpfResponsavel") +
+            '">CPF do responsável</label>' +
+            '<input type="text" id="' +
+            pid(i, "cpfResponsavel") +
+            '" /></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "telResponsavel") +
+            '">Telefone do responsável</label>' +
+            '<input type="tel" id="' +
+            pid(i, "telResponsavel") +
+            '" /></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "parentesco") +
+            '">Parentesco</label>' +
+            '<input type="text" id="' +
+            pid(i, "parentesco") +
+            '" placeholder="Ex.: mãe, pai, tutor" /></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "aut") +
+            '" style="display:flex;gap:0.5rem;align-items:flex-start;font-weight:400;color:var(--text)">' +
+            '<input type="checkbox" id="' +
+            pid(i, "aut") +
+            '" style="width:auto;margin-top:0.25rem" />' +
+            "<span>Autorizo a participação do menor neste evento (protótipo).</span></label></div>" +
+            "</div>" +
+            '<div class="form-subsection">' +
+            "<h3>Logística</h3>" +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "transporte") +
+            '">Meio de transporte</label>' +
+            '<select id="' +
+            pid(i, "transporte") +
+            '" required>' +
+            '<option value="">Selecione</option>' +
+            '<option value="Ônibus do encontro">Ônibus do encontro</option>' +
+            '<option value="Carro próprio">Carro próprio</option>' +
+            '<option value="Metrô + carona">Metrô + carona</option>' +
+            '<option value="Outro">Outro</option></select></div>' +
+            '<div class="field"><label class="field-label" for="' +
+            pid(i, "obsLogistica") +
+            '">Observações de deslocamento</label>' +
+            '<textarea id="' +
+            pid(i, "obsLogistica") +
+            '" placeholder="Horários, carona, etc."></textarea></div>' +
+            "</div></div>"
+          );
+        }
+
+        function buildUi() {
+          var html = "";
+          for (var i = 0; i < qty; i++) {
+            html +=
+              '<div class="accordion-item" id="acc-item-' +
+              i +
+              '" data-person-index="' +
+              i +
+              '">' +
+              '<button type="button" class="accordion-trigger" aria-expanded="false" aria-controls="acc-panel-' +
+              i +
+              '" id="acc-trigger-' +
+              i +
+              '" data-index="' +
+              i +
+              '">' +
+              '<span class="accordion-trigger__text">' +
+              '<span class="accordion-title">Inscrito ' +
+              (i + 1) +
+              "</span>" +
+              '<span class="accordion-subtitle small muted" id="acc-sub-' +
+              i +
+              '">Toque para preencher</span>' +
+              "</span>" +
+              '<span class="accordion-chevron" aria-hidden="true">▼</span>' +
+              "</button>" +
+              panelHtml(i) +
+              "</div>";
+          }
+          root.innerHTML = html;
+
+          root.querySelectorAll(".accordion-trigger").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var i = parseInt(btn.getAttribute("data-index"), 10);
+              var item = document.getElementById("acc-item-" + i);
+              var isThisOpen = item && item.classList.contains("is-open");
+
+              if (isThisOpen) {
+                savePerson(i);
+                updateSubtitle(i);
+                closeAllAccordions();
+                openIndex = -1;
+                updateAllSubtitles();
+                updateProgress();
+                return;
+              }
+
+              if (openIndex >= 0) {
+                savePerson(openIndex);
+                updateSubtitle(openIndex);
+              }
+              openAccordion(i);
+              updateAllSubtitles();
+              updateProgress();
+            });
+          });
+
+          for (var j = 0; j < qty; j++) {
+            var nasc = el(j, "nascimento");
+            if (nasc) nasc.addEventListener("input", function (ev) {
+              var id = ev.target.id;
+              var m = id.match(/^p(\d+)-nascimento$/);
+              if (m) syncIdade(parseInt(m[1], 10));
+            });
+          }
+
+          updateAllSubtitles();
+          updateProgress();
+        }
+
+        function validatePersonForSubmit(i) {
+          savePerson(i);
+          var persons = ECD.getPersons();
+          var p = persons[i] || {};
+          var a = p.blockA || {};
+          var b = p.blockB || {};
+          var d = p.blockD || {};
+          if (!a.nome || !a.email || !a.telefone || !a.cpf || !a.nascimento || !a.sexo) {
+            return { ok: false, msg: "Preencha os dados pessoais obrigatórios do inscrito " + (i + 1) + "." };
+          }
+          if (!b.emergenciaNome || !b.emergenciaTel) {
+            return { ok: false, msg: "Informe o contato de emergência do inscrito " + (i + 1) + "." };
+          }
+          if (!d.transporte) {
+            return { ok: false, msg: "Selecione o meio de transporte do inscrito " + (i + 1) + "." };
+          }
+          var age = ECD.ageFromBirth(a.nascimento);
+          if (age !== null && age < 18) {
+            var c = p.blockC || {};
+            if (!c.responsavel || !c.cpfResponsavel || !c.telResponsavel) {
+              return { ok: false, msg: "Preencha os dados do responsável do inscrito " + (i + 1) + " (menor de idade)." };
+            }
+            if (!c.autorizacao) {
+              return { ok: false, msg: "Confirme a autorização do responsável do inscrito " + (i + 1) + "." };
+            }
+          }
+          return { ok: true };
+        }
+
+        function validateVisibleFormHtml5(i) {
+          var panel = document.getElementById("acc-panel-" + i);
+          if (!panel) return true;
+          var controls = panel.querySelectorAll("input, select, textarea");
+          for (var k = 0; k < controls.length; k++) {
+            var c = controls[k];
+            if (c.closest(".hidden")) continue;
+            if (typeof c.checkValidity === "function" && !c.checkValidity()) {
+              c.reportValidity();
+              return false;
+            }
+          }
+          return true;
+        }
+
+        document.getElementById("btn-resumo").addEventListener("click", function () {
+          saveOpenPanel();
+          for (var i = 0; i < qty; i++) {
+            var r = validatePersonForSubmit(i);
+            if (!r.ok) {
+              openAccordion(i);
+              updateAllSubtitles();
+              alert(r.msg);
+              return;
+            }
+          }
+          for (var j = 0; j < qty; j++) {
+            if (!validateVisibleFormHtml5(j)) {
+              openAccordion(j);
+              return;
+            }
+          }
+          window.location.href = "resumo.html";
+        });
+
+        document.getElementById("link-back").addEventListener("click", function () {
+          saveOpenPanel();
+        });
+
+        buildUi();
+      })();
+    </script>
+  </body>
+</html>

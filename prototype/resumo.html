@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Resumo da compra — Encontro com Deus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body class="flow-shell">
+    <header class="flow-header">
+      <div class="flow-header__inner">
+        <a class="link-back" href="inscricao.html">← Editar fichas</a>
+        <span class="small">Resumo</span>
+      </div>
+    </header>
+
+    <main class="flow-main">
+      <div class="container container--narrow">
+        <div class="progress-bar" aria-hidden="true">
+          <div class="progress-bar__fill" style="width: 88%"></div>
+        </div>
+        <h1>Revise antes do pagamento</h1>
+        <p class="muted">
+          Confira os dados de cada inscrito. O pagamento será único para toda a compra.
+        </p>
+
+        <div class="stack" id="cards-root" style="margin-top: 1.5rem"></div>
+
+        <div class="card stack-sm" style="margin-top: 1.5rem">
+          <div class="price-row">
+            <span class="muted">Quantidade</span>
+            <span id="sum-qty">—</span>
+          </div>
+          <div class="price-row">
+            <span class="muted">Valor unitário</span>
+            <span id="sum-unit">—</span>
+          </div>
+          <div class="price-row">
+            <span class="muted">Subtotal</span>
+            <span id="sum-sub">—</span>
+          </div>
+          <div class="price-row price-row--total">
+            <span>Total</span>
+            <span id="sum-total">—</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="flow-footer">
+      <div class="flow-footer__inner">
+        <a class="btn btn--primary btn--block btn--lg" href="pagamento.html"
+          >Ir para pagamento</a
+        >
+      </div>
+    </footer>
+
+    <script src="js/flow.js"></script>
+    <script>
+      (function () {
+        var qty = ECD.getQty();
+        var persons = ECD.getPersons();
+        if (!qty || !persons.length) {
+          window.location.href = "quantidade.html";
+          return;
+        }
+        var root = document.getElementById("cards-root");
+        persons.forEach(function (p, i) {
+          var a = p.blockA || {};
+          var d = p.blockD || {};
+          var card = document.createElement("div");
+          card.className = "card card--flat stack-sm";
+          card.innerHTML =
+            "<h3 style=\"margin:0;font-size:1rem\">Inscrito " +
+            (i + 1) +
+            "</h3>" +
+            "<p class=\"mb-0\" style=\"font-weight:600;color:var(--text)\">" +
+            (a.nome || "—") +
+            "</p>" +
+            '<dl class="detail-dl" style="margin-top:0.5rem">' +
+            "<dt>Sexo</dt><dd>" +
+            (a.sexo || "—") +
+            "</dd>" +
+            "<dt>Idade</dt><dd>" +
+            (a.idade || "—") +
+            " anos</dd>" +
+            "<dt>Transporte</dt><dd>" +
+            (d.transporte || "—") +
+            "</dd>" +
+            "</dl>";
+          root.appendChild(card);
+        });
+        document.getElementById("sum-qty").textContent = String(qty) + " " + (qty === 1 ? "pessoa" : "pessoas");
+        document.getElementById("sum-unit").textContent = ECD.formatMoney(ECD.PRICE);
+        document.getElementById("sum-sub").textContent = ECD.formatMoney(qty * ECD.PRICE);
+        document.getElementById("sum-total").textContent = ECD.formatMoney(qty * ECD.PRICE);
+      })();
+    </script>
+  </body>
+</html>
